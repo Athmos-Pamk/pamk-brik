@@ -214,9 +214,9 @@ class AppAccueil : public App {
     else snprintf(b, n, "%s", d);
   }
 
-  // Une ligne : icône, quand, titre. false (rien dessiné) sans agenda ou sans rendez-vous.
+  // Une ligne : icône, quand, titre. false (rien dessiné) sans rendez-vous.
+  // 25/11/2026 : plus besoin d'agenda iCal, les événements créés sur le téléphone comptent aussi.
   bool ligneRendezVous(int y) {
-    if (!Agenda::configure()) return false;
     Evenement e;
     if (!Agenda::prochainEvenement(e)) return false;
     char quand[40];

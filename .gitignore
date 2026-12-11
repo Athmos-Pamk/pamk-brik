@@ -1,4 +1,4 @@
-﻿# Python / CAD
+# Python / CAD
 cad/.venv/
 __pycache__/
 *.pyc
@@ -9,3 +9,5 @@ firmware/**/build/
 **/secrets.h
 # Sauvegardes automatiques d'Inventor
 OldVersions/
+# Rushes et montages video (trop lourds pour le depot)
+video/

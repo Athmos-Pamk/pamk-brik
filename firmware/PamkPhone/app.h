@@ -10,6 +10,8 @@ enum IdApp : uint8_t {
   // 28/10/2026
   APP_RECHERCHE, APP_BILAN, APP_ASSISTANT, APP_ACCES,
   APP_VOLET, APP_METEO, APP_HABITUDES, APP_ZEN, APP_CONVERTISSEUR,
+  // 25/11/2026
+  APP_EVENEMENT,
 };
 
 class App {
@@ -76,3 +78,25 @@ App* appDialogue(const char* titre, const char* message, const char* oui,
 // Partagé entre Tâches et Calendrier (défini dans app_taches.cpp)
 void dessinerLigneTache(int y, int index, int codeCocher, int codeOuvrir);
 void ajouterTacheAuClavier(int echeance);
+
+// 25/11/2026 : événements créés sur le téléphone (app_evenement.cpp)
+App* appEvenement(uint32_t id);                         // fiche d'un événement existant
+void ajouterEvenementAuClavier(int date);               // titre au clavier, puis la fiche (Annuler / Ajouter)
+
+// Morceaux de la fiche d'une tâche, repris par la fiche d'un événement (définis dans app_taches.cpp).
+namespace Saisie {
+constexpr int VALEUR_H = 54;                            // ligne « libellé ... valeur »
+constexpr int RAPIDES_H = 48;                           // rangée de choix rapides
+constexpr int BLOC_H = VALEUR_H + 2 + RAPIDES_H + 10;   // une valeur et sa rangée
+// Codes d'une ligne d'heure. effacer < 0 : pas de bouton « Effacer ».
+// rapide : choix 8:00 / 12:00 / 18:00 (arg 1, 2, 3) quand aucune heure n'est réglée.
+struct CodesHeure { int saisir, moinsH, plusH, moinsM, plusM, effacer, rapide; };
+void etiquette(int y, const char* libelle);
+void aucune(int y);
+void valeurAvecFleches(int y, const char* valeur, int codeMoins, int codePlus);
+void choixRapides(int y, const char* const* libelles, int code, int choisi);
+void blocHeure(int y, const char* libelle, int minutes, const CodesHeure& c);   // minutes < 0 : pas d'heure
+int heureRapide(int arg);                               // arg 1..3 du code « rapide »
+int heureDecalee(int minutes, int code, const CodesHeure& c);   // −1h, +1h, −15m, +15m ; -1 si autre code
+bool lireHeure(const char* texte, int& minutes);        // « 7:15 », « 14h30 », « 9 » ; sinon notifie, false
+}  // namespace Saisie

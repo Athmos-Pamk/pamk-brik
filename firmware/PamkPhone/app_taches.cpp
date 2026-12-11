@@ -314,6 +314,8 @@ const int SUPPRIMER_Y = 860;
 const int SOUS_TITRE_H = 2 * BLOC_H + 84 + 84 + DATES_H;
 
 const int HEURES_RAPIDES[4] = {-1, 9 * 60, 12 * 60, 18 * 60};
+const Saisie::CodesHeure CODES_HEURE = {D_HEURE_SAISIR, D_HEURE_MOINS_H, D_HEURE_PLUS_H, D_HEURE_MOINS_M,
+                                        D_HEURE_PLUS_M, D_HEURE_EFFACER, D_HEURE};
 // Ordre du cycle « Répéter » : du plus fréquent au plus rare.
 const uint8_t CYCLE_REPETITION[5] = {REP_AUCUNE, REP_JOUR, REP_JOURS_OUVRES, REP_SEMAINE, REP_MOIS};
 
@@ -375,47 +377,8 @@ class AppTache : public App {
     y += BLOC_H;
 
     // Heure (toucher l'heure permet de taper directement 7:15, 14h30, etc.)
-    etiquetteValeur(y, "Heure");
-    if (t->heure >= 0) {
-      char h[8];
-      texteHeureTache(t->heure, h, sizeof(h));
-      // Cadre cliquable pour taper l'heure exacte
-      const int bW = 50, lvW = 160;
-      const int xPlus = ECRAN_L - MARGE - bW;
-      const int xVal = xPlus - 8 - lvW;
-      const int xMoins = xVal - 8 - bW;
-      const int yb = y + (VALEUR_H - bW) / 2;
-      UI::bouton(boite(xMoins, yb, bW, bW), "−1h", D_HEURE_MOINS_H, 0, STYLE_DISCRET, F_PETITE);
-      UI::bouton(boite(xPlus, yb, bW, bW), "+1h", D_HEURE_PLUS_H, 0, STYLE_DISCRET, F_PETITE);
-
-      const Boite bVal = boite(xVal, yb, lvW, bW);
-      Dessin::chanfrein(bVal.x, bVal.y, bVal.l, bVal.h, 8, TRAIT, NOIR);
-      Dessin::texteCentre(F_GRAS, bVal.x + bVal.l / 2, Dessin::baseCentree(F_GRAS, bVal.y, bVal.h), h, NOIR);
-      UI::zone(bVal, D_HEURE_SAISIR);
-    } else {
-      const Boite bDef = boite(ECRAN_L - MARGE - 160, y + (VALEUR_H - 44) / 2, 160, 44);
-      Dessin::chanfrein(bDef.x, bDef.y, bDef.l, bDef.h, 8, TRAIT, GRIS);
-      Dessin::texteCentre(F_PETITE, bDef.x + bDef.l / 2, Dessin::baseCentree(F_PETITE, bDef.y, bDef.h), "Régler l'heure", NOIR);
-      UI::zone(bDef, D_HEURE_SAISIR);
-    }
-
-    // Rangée de réglage fin de l'heure
-    if (t->heure >= 0) {
-      const int lb = (ECRAN_L - 2 * MARGE - 3 * 10) / 4;
-      const int yRap = y + VALEUR_H + 2;
-      UI::bouton(boite(MARGE, yRap, lb, RAPIDES_H), "−15m", D_HEURE_MOINS_M, 0, STYLE_CONTOUR, F_PETITE);
-      UI::bouton(boite(MARGE + lb + 10, yRap, lb, RAPIDES_H), "+15m", D_HEURE_PLUS_M, 0, STYLE_CONTOUR, F_PETITE);
-      UI::bouton(boite(MARGE + 2 * (lb + 10), yRap, lb, RAPIDES_H), "Taper", D_HEURE_SAISIR, 0, STYLE_CONTOUR, F_PETITE);
-      UI::bouton(boite(MARGE + 3 * (lb + 10), yRap, lb, RAPIDES_H), "Effacer", D_HEURE_EFFACER, 0, STYLE_DISCRET, F_PETITE);
-    } else {
-      static const char* const HEURES_DEFAUT[4] = {"8:00", "12:00", "18:00", "Taper"};
-      const int lb = (ECRAN_L - 2 * MARGE - 3 * 10) / 4;
-      const int yRap = y + VALEUR_H + 2;
-      for (int i = 0; i < 3; i++) {
-        UI::bouton(boite(MARGE + i * (lb + 10), yRap, lb, RAPIDES_H), HEURES_DEFAUT[i], D_HEURE, i + 1, STYLE_CONTOUR, F_PETITE);
-      }
-      UI::bouton(boite(MARGE + 3 * (lb + 10), yRap, lb, RAPIDES_H), "Taper", D_HEURE_SAISIR, 0, STYLE_PLEIN, F_PETITE);
-    }
+    // 25/11/2026 : dessin déplacé dans Saisie::blocHeure (repris par la fiche d'un événement), inchangé.
+    Saisie::blocHeure(y, "Heure", t->heure, CODES_HEURE);
     y += BLOC_H;
 
     // Répétition
@@ -623,32 +586,14 @@ class AppTache : public App {
     return y0 + h + 12;
   }
 
-  static void etiquetteValeur(int y, const char* libelle) {
-    Dessin::texte(F_TEXTE, MARGE, Dessin::baseCentree(F_TEXTE, y, VALEUR_H), libelle, NOIR);
-  }
-
-  static void valeurAucune(int y) {
-    Dessin::texteDroite(F_GRAS, ECRAN_L - MARGE, Dessin::baseCentree(F_GRAS, y, VALEUR_H), "aucune", GRIS_FONCE);
-  }
-
-  // « [−] valeur [+] » à droite d'une ligne de VALEUR_H.
+  // 25/11/2026 : ces trois-là sont dans Saisie (en bas du fichier), partagés avec la fiche d'un événement.
+  static void etiquetteValeur(int y, const char* libelle) { Saisie::etiquette(y, libelle); }
+  static void valeurAucune(int y) { Saisie::aucune(y); }
   static void valeurAvecFleches(int y, const char* valeur, int codeMoins, int codePlus) {
-    const int b = 52, lv = 176;
-    const int xPlus = ECRAN_L - MARGE - b;
-    const int xMoins = xPlus - 8 - lv - 8 - b;
-    const int yb = y + (VALEUR_H - b) / 2;
-    UI::bouton(boite(xMoins, yb, b, b), "−", codeMoins, 0, STYLE_DISCRET);
-    UI::bouton(boite(xPlus, yb, b, b), "+", codePlus, 0, STYLE_DISCRET);
-    Dessin::texteCentre(F_GRAS, xPlus - 8 - lv / 2, Dessin::baseCentree(F_GRAS, y, VALEUR_H), valeur, NOIR);
+    Saisie::valeurAvecFleches(y, valeur, codeMoins, codePlus);
   }
-
-  // Quatre choix rapides ; celui qui correspond à la valeur actuelle est plein.
   static void choixRapides(int y, const char* const* libelles, int code, int choisi) {
-    const int lb = (ECRAN_L - 2 * MARGE - 3 * 12) / 4;
-    for (int i = 0; i < 4; i++) {
-      UI::bouton(boite(MARGE + i * (lb + 12), y, lb, RAPIDES_H), libelles[i], code, i,
-                 i == choisi ? STYLE_PLEIN : STYLE_CONTOUR, F_PETITE);
-    }
+    Saisie::choixRapides(y, libelles, code, choisi);
   }
 
   static uint8_t repetitionSuivante(uint8_t r) {
@@ -681,19 +626,10 @@ class AppTache : public App {
   static void rappelHeureSaisie(bool ok, const char* texte, void* ctx) {
     AppTache* moi = static_cast<AppTache*>(ctx);
     if (!ok || !texte || !*texte) return;
-    int h = -1, m = 0;
-    if (sscanf(texte, "%d:%d", &h, &m) == 2 ||
-        sscanf(texte, "%dh%d", &h, &m) == 2 ||
-        sscanf(texte, "%dH%d", &h, &m) == 2 ||
-        sscanf(texte, "%d", &h) == 1) {
-      if (h >= 0 && h <= 23 && m >= 0 && m <= 59) {
-        Stockage::heureTache(moi->m_id, h * 60 + m);
-        Systeme::redessiner();
-      } else {
-        Systeme::notifier("Heure invalide (0 à 23h)");
-      }
-    } else {
-      Systeme::notifier("Format: 7:15 ou 14h30");
+    int minutes;
+    if (Saisie::lireHeure(texte, minutes)) {   // sinon le message d'erreur est déjà affiché
+      Stockage::heureTache(moi->m_id, minutes);
+      Systeme::redessiner();
     }
   }
 
@@ -723,3 +659,115 @@ void ajouterTacheAuClavier(int echeance) {
   Systeme::ouvrir(appClavier("Nouvelle tâche", "", TACHE_TITRE_MAX, SAISIE_LIGNE, rappelNouvelle,
                              (void*)(intptr_t)echeance));
 }
+
+// ---------------------------------------------------------------------------
+//  Saisie : morceaux de la fiche d'une tâche, repris par la fiche d'un événement (25/11/2026).
+//  Code déplacé tel quel depuis AppTache.
+// ---------------------------------------------------------------------------
+namespace Saisie {
+
+void etiquette(int y, const char* libelle) {
+  Dessin::texte(F_TEXTE, MARGE, Dessin::baseCentree(F_TEXTE, y, VALEUR_H), libelle, NOIR);
+}
+
+void aucune(int y) {
+  Dessin::texteDroite(F_GRAS, ECRAN_L - MARGE, Dessin::baseCentree(F_GRAS, y, VALEUR_H), "aucune", GRIS_FONCE);
+}
+
+// « [−] valeur [+] » à droite d'une ligne de VALEUR_H.
+void valeurAvecFleches(int y, const char* valeur, int codeMoins, int codePlus) {
+  const int b = 52, lv = 176;
+  const int xPlus = ECRAN_L - MARGE - b;
+  const int xMoins = xPlus - 8 - lv - 8 - b;
+  const int yb = y + (VALEUR_H - b) / 2;
+  UI::bouton(boite(xMoins, yb, b, b), "−", codeMoins, 0, STYLE_DISCRET);
+  UI::bouton(boite(xPlus, yb, b, b), "+", codePlus, 0, STYLE_DISCRET);
+  Dessin::texteCentre(F_GRAS, xPlus - 8 - lv / 2, Dessin::baseCentree(F_GRAS, y, VALEUR_H), valeur, NOIR);
+}
+
+// Quatre choix rapides ; celui qui correspond à la valeur actuelle est plein.
+void choixRapides(int y, const char* const* libelles, int code, int choisi) {
+  const int lb = (ECRAN_L - 2 * MARGE - 3 * 12) / 4;
+  for (int i = 0; i < 4; i++) {
+    UI::bouton(boite(MARGE + i * (lb + 12), y, lb, RAPIDES_H), libelles[i], code, i,
+               i == choisi ? STYLE_PLEIN : STYLE_CONTOUR, F_PETITE);
+  }
+}
+
+void blocHeure(int y, const char* libelle, int minutes, const CodesHeure& c) {
+  etiquette(y, libelle);
+  if (minutes >= 0) {
+    char h[8];
+    texteHeureTache(minutes, h, sizeof(h));
+    // Cadre cliquable pour taper l'heure exacte
+    const int bW = 50, lvW = 160;
+    const int xPlus = ECRAN_L - MARGE - bW;
+    const int xVal = xPlus - 8 - lvW;
+    const int xMoins = xVal - 8 - bW;
+    const int yb = y + (VALEUR_H - bW) / 2;
+    UI::bouton(boite(xMoins, yb, bW, bW), "−1h", c.moinsH, 0, STYLE_DISCRET, F_PETITE);
+    UI::bouton(boite(xPlus, yb, bW, bW), "+1h", c.plusH, 0, STYLE_DISCRET, F_PETITE);
+
+    const Boite bVal = boite(xVal, yb, lvW, bW);
+    Dessin::chanfrein(bVal.x, bVal.y, bVal.l, bVal.h, 8, TRAIT, NOIR);
+    Dessin::texteCentre(F_GRAS, bVal.x + bVal.l / 2, Dessin::baseCentree(F_GRAS, bVal.y, bVal.h), h, NOIR);
+    UI::zone(bVal, c.saisir);
+  } else {
+    const Boite bDef = boite(ECRAN_L - MARGE - 160, y + (VALEUR_H - 44) / 2, 160, 44);
+    Dessin::chanfrein(bDef.x, bDef.y, bDef.l, bDef.h, 8, TRAIT, GRIS);
+    Dessin::texteCentre(F_PETITE, bDef.x + bDef.l / 2, Dessin::baseCentree(F_PETITE, bDef.y, bDef.h), "Régler l'heure", NOIR);
+    UI::zone(bDef, c.saisir);
+  }
+
+  // Rangée de réglage fin de l'heure
+  const int lb = (ECRAN_L - 2 * MARGE - 3 * 10) / 4;
+  const int yRap = y + VALEUR_H + 2;
+  if (minutes >= 0) {
+    UI::bouton(boite(MARGE, yRap, lb, RAPIDES_H), "−15m", c.moinsM, 0, STYLE_CONTOUR, F_PETITE);
+    UI::bouton(boite(MARGE + lb + 10, yRap, lb, RAPIDES_H), "+15m", c.plusM, 0, STYLE_CONTOUR, F_PETITE);
+    UI::bouton(boite(MARGE + 2 * (lb + 10), yRap, lb, RAPIDES_H), "Taper", c.saisir, 0, STYLE_CONTOUR, F_PETITE);
+    if (c.effacer >= 0) {
+      UI::bouton(boite(MARGE + 3 * (lb + 10), yRap, lb, RAPIDES_H), "Effacer", c.effacer, 0, STYLE_DISCRET, F_PETITE);
+    }
+  } else {
+    static const char* const HEURES_DEFAUT[4] = {"8:00", "12:00", "18:00", "Taper"};
+    for (int i = 0; i < 3; i++) {
+      UI::bouton(boite(MARGE + i * (lb + 10), yRap, lb, RAPIDES_H), HEURES_DEFAUT[i], c.rapide, i + 1, STYLE_CONTOUR, F_PETITE);
+    }
+    UI::bouton(boite(MARGE + 3 * (lb + 10), yRap, lb, RAPIDES_H), "Taper", c.saisir, 0, STYLE_PLEIN, F_PETITE);
+  }
+}
+
+int heureRapide(int arg) {
+  static const int H_DEFS[4] = {-1, 8 * 60, 12 * 60, 18 * 60};
+  return H_DEFS[borner(arg, 0, 3)];
+}
+
+// Mêmes pas que dans la fiche d'une tâche : ±1 h en restant dans la journée, ±15 min calés sur le quart d'heure.
+int heureDecalee(int m, int code, const CodesHeure& c) {
+  if (m < 0) return -1;
+  if (code == c.moinsH) return ((m - 60) + 1440) % 1440;
+  if (code == c.plusH) return (m + 60) % 1440;
+  if (code == c.moinsM) return ((m % 15 ? m - m % 15 : m - 15) + 1440) % 1440;
+  if (code == c.plusM) return ((m / 15 + 1) * 15) % 1440;
+  return -1;
+}
+
+bool lireHeure(const char* texte, int& minutes) {
+  int h = -1, m = 0;
+  if (sscanf(texte, "%d:%d", &h, &m) == 2 ||
+      sscanf(texte, "%dh%d", &h, &m) == 2 ||
+      sscanf(texte, "%dH%d", &h, &m) == 2 ||
+      sscanf(texte, "%d", &h) == 1) {
+    if (h >= 0 && h <= 23 && m >= 0 && m <= 59) {
+      minutes = h * 60 + m;
+      return true;
+    }
+    Systeme::notifier("Heure invalide (0 à 23h)");
+  } else {
+    Systeme::notifier("Format: 7:15 ou 14h30");
+  }
+  return false;
+}
+
+}  // namespace Saisie

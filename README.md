@@ -29,8 +29,8 @@ weather, habits and a weekly review, and nothing else to scroll.
 | :--- | :--- |
 | Board | **LILYGO T5 4.7" E-paper V2.3 ESP32-S3**, option **"With Touch Glass"**, **"No Solder Pin"** (LilyGO code H716) |
 | Battery | LiPo **103450**, 3.7 V, 2000 mAh, **JST PH 2.0** plug (check the plug before connecting) |
-| Printed parts | **`Coque V4`** (shell) and **`Cadre V4`** (frame), in the repository root; print profile `PamkBrik.3mf` |
-| Screws | 4 × **M4 × 12** and 4 × **M4 heat-set inserts** |
+| Printed parts | two cases to choose from, in the repository root: **V4** (`Coque V4` shell + `Cadre V4` frame, print profile `PamkBrik.3mf`) or **Carnet**, the notebook-style case (`CoqueCarnetv2`, `CadreCarnetv2` and `TrancheCarnetv2` spine, print profile `TrancheCarnetv2.3mf` for the spine) |
+| Screws (V4 case) | 4 × **M4 × 12** and 4 × **M4 heat-set inserts** |
 
 V0 needs no push button: everything is done on the touch screen.
 
@@ -47,7 +47,7 @@ Everything is in [`firmware/README.md`](firmware/README.md) (in French): Arduino
 | `firmware/` | Arduino sketch (`PamkPhone/`), tools, setup guide |
 | `docs/` | decisions, wiring, mechanical data of the parts |
 | `cad/` | an earlier parametric case (CadQuery), its exports and checks |
-| root | the final V4 case: Inventor files (`Ensemble V4`, `Coque V4`, `Cadre V4`) and print files |
+| root | the two cases: V4 (`Ensemble V4`, `Coque V4`, `Cadre V4`) and Carnet (`Ensemble Carnet`, `Coque Carnet`, `Cadre Carnet`, `Tranche Carnet`), Inventor files and print files |
 | `anciennes_versions/` | earlier case versions (V2, V3, first shells), kept for history |
 | `img/` | photos of the printed phone |
 
@@ -68,8 +68,10 @@ notes, Pomodoro et mode concentration, calendrier, agenda, météo, habitudes et
 - **La V0 n'a ni carte SIM, ni appels, ni son.** Les appels arrivent avec la V1. Interface en
   français ou en anglais (Réglages → Langue).
 - **Matériel** : carte LILYGO T5 4.7" E-paper V2.3 ESP32-S3 « With Touch Glass » (H716), batterie
-  LiPo 103450 de 2000 mAh (prise JST PH 2.0), les pièces imprimées `Coque V4` et `Cadre V4`
-  (profil d'impression `PamkBrik.3mf`), 4 vis M4 × 12 et 4 inserts M4 à chaud.
+  LiPo 103450 de 2000 mAh (prise JST PH 2.0), et un des deux boîtiers :
+  **V4** (`Coque V4` et `Cadre V4`, profil d'impression `PamkBrik.3mf`, 4 vis M4 × 12 et 4 inserts M4 à
+  chaud) ou **Carnet**, en forme de petit carnet (`CoqueCarnetv2`, `CadreCarnetv2` et la tranche
+  `TrancheCarnetv2`, profil `TrancheCarnetv2.3mf` pour la tranche).
 - **Installation** : tout est dans [`firmware/README.md`](firmware/README.md).
 - **Licence** : GPL-3.0 ([`LICENSE`](LICENSE), [`NOTICE.md`](NOTICE.md)). Le nom « Pamk Brik » n'est
   pas couvert par la licence.

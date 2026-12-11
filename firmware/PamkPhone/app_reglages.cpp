@@ -312,6 +312,7 @@ class AppReglages : public App {
     Stockage::toutEffacer();
     Stats::effacer();
     Agenda::effacer();
+    Agenda::effacerLocaux();   // 25/11/2026 : les événements créés sur le téléphone aussi
     effacerParametres();
     Systeme::redemarrer();
   }
@@ -455,8 +456,8 @@ class AppReglages : public App {
     UI::ligneReglage(y, "Mire de gris", "test", E_MIRE); y += RANG_H;
     y += 26;
     const char* aide[] = {
-      "Image complète auto : quand l'écran a beaucoup servi,",
-      "il repart propre à la mise en veille (on ne regarde plus).",
+      "Image complète auto : l'écran repart propre à chaque",
+      "mise en veille, et toutes les quelques pages.",
     };
     for (int i = 0; i < 2; i++) Dessin::texte(F_PETITE, MARGE, y + i * 30, aide[i], GRIS_FONCE);
     char info[112];

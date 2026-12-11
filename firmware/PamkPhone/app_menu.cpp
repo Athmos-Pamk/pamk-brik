@@ -27,22 +27,22 @@ struct DefTuile {
 
 // Liste ordonnée de toutes les applications disponibles
 const DefTuile TOUTES_TUILES[] = {
-  // Page 1 : Les Essentiels (8 tuiles)
+  // Page 1 (25/11/2026 : ordre de la démo de la vidéo 4)
   {"Tâches", ICONE_TACHES, APP_TACHES},
   {"Notes", ICONE_NOTES, APP_NOTES},
   {"Minuteur", ICONE_POMODORO, APP_POMODORO},
   {"Calendrier", ICONE_CALENDRIER, APP_CALENDRIER},
-  {"Calculatrice", ICONE_CALCULATRICE, APP_CALCULATRICE},
-  {"Météo", ICONE_METEO, APP_METEO},
-  {"Bilan", ICONE_BILAN, APP_BILAN},
-  {"Réglages", ICONE_REGLAGES, APP_REGLAGES},
-
-  // Page 2 : Outils & Bien-être
   {"Habitudes", ICONE_HABITUDES, APP_HABITUDES},
   {"Zen", ICONE_ZEN, APP_ZEN},
+  {"Calculatrice", ICONE_CALCULATRICE, APP_CALCULATRICE},
+  {"Météo", ICONE_METEO, APP_METEO},
+
+  // Page 2
+  {"Bilan", ICONE_BILAN, APP_BILAN},
   {"Convertisseur", ICONE_CONVERTISSEUR, APP_CONVERTISSEUR},
   {"Recherche", ICONE_RECHERCHE, APP_RECHERCHE},
   {"Accès PC", ICONE_ACCES, APP_ACCES},
+  {"Réglages", ICONE_REGLAGES, APP_REGLAGES},
 };
 
 const int NB_TOTAL_TUILES = sizeof(TOUTES_TUILES) / sizeof(TOUTES_TUILES[0]);

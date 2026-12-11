@@ -374,6 +374,7 @@ void ajouter(Contexte& c, const EvLu& e, int date, int16_t debut, int16_t fin, b
   t.e.fin = fin;
   copier(t.e.titre, sizeof(t.e.titre), e.titre[0] ? e.titre : "(sans titre)");
   copier(t.e.lieu, sizeof(t.e.lieu), e.lieu);
+  t.e.id = 0;   // agenda iCal
   t.uid = e.uid;
   t.serie = serie;
 }
@@ -898,6 +899,7 @@ void charger() {
     ev.fin = (int16_t)(o["f"] | -1);
     copier(ev.titre, sizeof(ev.titre), o["t"] | "");
     copier(ev.lieu, sizeof(ev.lieu), o["l"] | "");
+    ev.id = 0;
     if (ev.date) s_nb++;
   }
 }
@@ -987,12 +989,111 @@ bool telecharger(const char* url, Contexte& c) {
   return true;
 }
 
+// ---------------------------------------------------------------------------
+//  Événements créés sur le téléphone (25/11/2026)
+//  À part de l'agenda iCal (fichier, tableau et compteur à eux), pour que la synchro,
+//  qui remplace tout agenda.json, ne les touche jamais. Gardés triés par date puis heure.
+// ---------------------------------------------------------------------------
+const char* const F_LOCAUX = "/evenements.json";
+const char* const F_LOCAUX_TMP = "/evenements.tmp";
+Evenement* s_loc = nullptr;
+int s_nbLoc = 0;
+
+void trierLocaux() {
+  for (int i = 1; i < s_nbLoc; i++) {   // insertion : la liste est courte et presque triée
+    const Evenement x = s_loc[i];
+    int j = i - 1;
+    while (j >= 0 && avant(x.date, x.debut, s_loc[j])) { s_loc[j + 1] = s_loc[j]; j--; }
+    s_loc[j + 1] = x;
+  }
+}
+
+bool sauverLocaux() {
+  if (!Stockage::monte()) return false;
+  JsonDocument doc(&g_alloc);
+  doc["version"] = 1;
+  JsonArray a = doc["evenements"].to<JsonArray>();
+  for (int i = 0; i < s_nbLoc; i++) {
+    const Evenement& ev = s_loc[i];
+    JsonObject o = a.add<JsonObject>();
+    o["i"] = ev.id;
+    o["d"] = ev.date;
+    o["h"] = ev.debut;
+    o["f"] = ev.fin;
+    o["t"] = (const char*)ev.titre;
+    if (ev.lieu[0]) o["l"] = (const char*)ev.lieu;
+  }
+  if (doc.overflowed()) return false;
+  File f = FFat.open(F_LOCAUX_TMP, "w");
+  if (!f) return false;
+  const size_t n = serializeJson(doc, f);
+  f.close();
+  if (n == 0) {
+    FFat.remove(F_LOCAUX_TMP);
+    return false;
+  }
+  if (FFat.exists(F_LOCAUX)) FFat.remove(F_LOCAUX);
+  return FFat.rename(F_LOCAUX_TMP, F_LOCAUX);
+}
+
+void enregistrerLocaux() {
+  trierLocaux();
+  if (!sauverLocaux()) JOURNAL("[agenda] evenements.json non enregistré");
+}
+
+void chargerLocaux() {
+  s_nbLoc = 0;
+  if (!s_loc || !Stockage::monte()) return;
+  if (!FFat.exists(F_LOCAUX) && FFat.exists(F_LOCAUX_TMP)) FFat.rename(F_LOCAUX_TMP, F_LOCAUX);
+  if (!FFat.exists(F_LOCAUX)) return;
+  File f = FFat.open(F_LOCAUX, "r");
+  if (!f) return;
+  JsonDocument doc(&g_alloc);
+  const DeserializationError err = deserializeJson(doc, f);
+  f.close();
+  if (err) {
+    JOURNAL("[agenda] evenements.json : %s", err.c_str());
+    return;
+  }
+  for (JsonObject o : doc["evenements"].as<JsonArray>()) {
+    if (s_nbLoc >= Agenda::LOCAUX_MAX) break;
+    Evenement& ev = s_loc[s_nbLoc];
+    ev.id = o["i"] | 0UL;
+    ev.date = o["d"] | 0;
+    ev.debut = (int16_t)(o["h"] | -1);
+    ev.fin = (int16_t)(o["f"] | -1);
+    copier(ev.titre, sizeof(ev.titre), o["t"] | "");
+    copier(ev.lieu, sizeof(ev.lieu), o["l"] | "");
+    if (ev.id && ev.date) s_nbLoc++;
+  }
+  trierLocaux();
+}
+
+int indexLocal(uint32_t id) {
+  if (!id) return -1;
+  for (int i = 0; i < s_nbLoc; i++) if (s_loc[i].id == id) return i;
+  return -1;
+}
+
+// Recopie les champs modifiables en gardant des valeurs sûres.
+void remplirLocal(Evenement& d, const Evenement& s, uint32_t id) {
+  d.id = id;
+  d.date = s.date;
+  d.debut = (s.debut >= 0 && s.debut < 1440) ? s.debut : -1;
+  d.fin = (d.debut >= 0 && s.fin > d.debut && s.fin < 1440) ? s.fin : -1;
+  copier(d.titre, sizeof(d.titre), s.titre[0] ? s.titre : "(sans titre)");
+  copier(d.lieu, sizeof(d.lieu), s.lieu);
+}
+
 }  // namespace
 
 namespace Agenda {
 
 void demarrer() {
   if (!s_ev) s_ev = (Evenement*)ps_calloc(EVENEMENTS_MAX, sizeof(Evenement));
+  if (!s_loc) s_loc = (Evenement*)ps_calloc(LOCAUX_MAX, sizeof(Evenement));
+  chargerLocaux();   // avec ou sans adresse iCal
+  if (s_nbLoc) JOURNAL("[agenda] %d événement(s) du téléphone", s_nbLoc);
   if (!s_ev) {
     JOURNAL("[agenda] ERREUR : PSRAM insuffisante");
     return;
@@ -1062,48 +1163,113 @@ int nbEvenements() { return s_nb; }
 
 int evenementsDuJour(int date, Evenement* sortie, int max) {
   int n = 0;
-  for (int i = 0; i < s_nb && n < max; i++) {
+  for (int i = 0; s_ev && i < s_nb && n < max; i++) {
     if (s_ev[i].date == date) sortie[n++] = s_ev[i];
     else if (s_ev[i].date > date) break;   // liste triée
+  }
+  for (int i = 0; i < s_nbLoc && n < max; i++) {
+    if (s_loc[i].date == date) sortie[n++] = s_loc[i];
+    else if (s_loc[i].date > date) break;  // triée aussi
+  }
+  // Les deux listes mêlées, par heure (« toute la journée » = -1 d'abord)
+  for (int i = 1; i < n; i++) {
+    const Evenement x = sortie[i];
+    int j = i - 1;
+    while (j >= 0 && x.debut < sortie[j].debut) { sortie[j + 1] = sortie[j]; j--; }
+    sortie[j + 1] = x;
   }
   return n;
 }
 
+// Le prochain : en cours ou plus tard aujourd'hui (le plus tôt) ; sinon celui « toute la journée »
+// d'aujourd'hui ; sinon le premier des jours suivants. Agenda iCal et téléphone confondus.
 bool prochainEvenement(Evenement& e) {
-  if (!s_nb || !Horloge::valide()) return false;
+  if ((!s_nb && !s_nbLoc) || !Horloge::valide()) return false;
   struct tm t;
   Horloge::locale(t);
   const int auj = Horloge::dateDe(t);
   const int maintenant = t.tm_hour * 60 + t.tm_min;
-  int journee = -1;   // événement « toute la journée » d'aujourd'hui (en cours)
-  for (int i = 0; i < s_nb; i++) {
-    const Evenement& ev = s_ev[i];
-    if (ev.date < auj) continue;
-    if (ev.date == auj) {
-      if (ev.debut < 0) {
-        if (journee < 0) journee = i;
-        continue;
+  const Evenement* journee = nullptr;
+  const Evenement* duJour = nullptr;
+  const Evenement* futur = nullptr;
+  for (int l = 0; l < 2; l++) {
+    const Evenement* tab = l ? s_loc : s_ev;
+    const int n = l ? s_nbLoc : s_nb;
+    for (int i = 0; tab && i < n; i++) {
+      const Evenement& ev = tab[i];
+      if (ev.date < auj) continue;
+      if (ev.date == auj) {
+        if (ev.debut < 0) {
+          if (!journee) journee = &ev;
+          continue;
+        }
+        const int fin = ev.fin >= 0 ? ev.fin : ev.debut + 60;
+        if (fin <= maintenant) continue;   // déjà fini
+        if (!duJour || ev.debut < duJour->debut) duJour = &ev;
+      } else if (!futur || avant(ev.date, ev.debut, *futur)) {
+        futur = &ev;
       }
-      const int fin = ev.fin >= 0 ? ev.fin : ev.debut + 60;
-      if (fin <= maintenant) continue;   // déjà fini
-      e = ev;                            // en cours ou plus tard aujourd'hui
-      return true;
     }
-    e = journee >= 0 ? s_ev[journee] : ev;   // rien d'autre aujourd'hui
-    return true;
   }
-  if (journee < 0) return false;
-  e = s_ev[journee];
+  const Evenement* choisi = duJour ? duJour : (journee ? journee : futur);
+  if (!choisi) return false;
+  e = *choisi;
   return true;
 }
 
 uint32_t joursAvecEvenements(int annee, int mois) {
   uint32_t bits = 0;
-  for (int i = 0; i < s_nb; i++) {
-    const int d = s_ev[i].date;
-    if (d / 10000 == annee && (d / 100) % 100 == mois) bits |= (1UL << (d % 100));
+  for (int l = 0; l < 2; l++) {
+    const Evenement* tab = l ? s_loc : s_ev;
+    const int n = l ? s_nbLoc : s_nb;
+    for (int i = 0; tab && i < n; i++) {
+      const int d = tab[i].date;
+      if (d / 10000 == annee && (d / 100) % 100 == mois) bits |= (1UL << (d % 100));
+    }
   }
   return bits;
+}
+
+bool evenementLocal(uint32_t id, Evenement& e) {
+  const int i = indexLocal(id);
+  if (i < 0) return false;
+  e = s_loc[i];
+  return true;
+}
+
+uint32_t ajouterLocal(const Evenement& e) {
+  if (!s_loc || s_nbLoc >= LOCAUX_MAX) return 0;
+  uint32_t id = 1;
+  for (int i = 0; i < s_nbLoc; i++) if (s_loc[i].id >= id) id = s_loc[i].id + 1;
+  remplirLocal(s_loc[s_nbLoc], e, id);
+  s_nbLoc++;
+  enregistrerLocaux();
+  return id;
+}
+
+bool modifierLocal(const Evenement& e) {
+  const int i = indexLocal(e.id);
+  if (i < 0) return false;
+  remplirLocal(s_loc[i], e, e.id);
+  enregistrerLocaux();
+  return true;
+}
+
+bool supprimerLocal(uint32_t id) {
+  const int i = indexLocal(id);
+  if (i < 0) return false;
+  for (int k = i; k + 1 < s_nbLoc; k++) s_loc[k] = s_loc[k + 1];
+  s_nbLoc--;
+  enregistrerLocaux();
+  return true;
+}
+
+void effacerLocaux() {
+  s_nbLoc = 0;
+  if (Stockage::monte()) {
+    if (FFat.exists(F_LOCAUX)) FFat.remove(F_LOCAUX);
+    if (FFat.exists(F_LOCAUX_TMP)) FFat.remove(F_LOCAUX_TMP);
+  }
 }
 
 void effacer() {

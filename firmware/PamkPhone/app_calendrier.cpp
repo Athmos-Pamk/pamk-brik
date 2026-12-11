@@ -1,6 +1,9 @@
 // Calendrier : vue du mois (jours avec tâches marqués), toucher un jour -> ses tâches.
 // 28/10/2026 : événements de l'agenda (lecture seule, agenda.h) : jours marqués d'un trait,
 // listés avant les tâches dans la vue du jour ; bouton « Mettre à jour l'agenda ».
+// 25/11/2026 : événements créés sur le téléphone (app_evenement.cpp), mêlés à ceux de l'agenda ;
+// boutons « Ajouter une tâche » et « Ajouter un événement » sous la liste du jour ;
+// toucher un événement du téléphone ouvre sa fiche (ceux de l'agenda iCal restent en lecture seule).
 #include "app.h"
 #include "systeme.h"
 #include "ui.h"
@@ -12,7 +15,8 @@
 
 namespace {
 
-enum Code { C_MOIS_PREC, C_MOIS_SUIV, C_AUJOURDHUI, C_JOUR, C_AJOUTER, C_COCHER, C_OUVRIR, C_AGENDA };
+enum Code { C_MOIS_PREC, C_MOIS_SUIV, C_AUJOURDHUI, C_JOUR, C_AJOUTER, C_COCHER, C_OUVRIR, C_AGENDA,
+            C_AJOUTER_EV, C_EVENEMENT };
 
 const int ENTETE_Y = CONTENU_Y + 8;      // ligne « ‹ octobre 2026 › »
 const int ENTETE_H = 72;
@@ -22,7 +26,9 @@ const int CASE_L = 72;
 const int CASE_H = 96;
 const int GRILLE_X = (ECRAN_L - 7 * CASE_L) / 2;   // 18
 const int LISTE_Y = CONTENU_Y + 70;
-const int PAR_PAGE = (PIED_Y - LISTE_Y) / LIGNE_H;  // 7
+const int AJOUTS_H = 64;                            // rangée « Ajouter une tâche » / « Ajouter un événement »
+const int PAR_PAGE = (PIED_Y - 12 - AJOUTS_H - LISTE_Y) / LIGNE_H;  // 6
+const int AJOUTS_Y = LISTE_Y + PAR_PAGE * LIGNE_H + 12;
 
 const int EV_JOUR_MAX = 16;              // événements de l'agenda listés pour un jour
 
@@ -49,6 +55,8 @@ class AppCalendrier : public App {
       case C_AUJOURDHUI: allerAujourdhui(); m_jour = 0; break;
       case C_JOUR: m_jour = arg; m_pages.page = 0; break;
       case C_AJOUTER: ajouterTacheAuClavier(m_jour); return;
+      case C_AJOUTER_EV: ajouterEvenementAuClavier(m_jour); return;
+      case C_EVENEMENT: Systeme::ouvrir(appEvenement((uint32_t)arg)); return;
       case C_COCHER: {
         const Tache* t = Stockage::tache(arg);
         if (t) Stockage::cocherTache(t->id, !t->faite);
@@ -228,6 +236,7 @@ class AppCalendrier : public App {
     Dessin::texteTronque(F_TEXTE, x, y + 44, ECRAN_L - MARGE - x, e.titre, NOIR);
     if (e.lieu[0]) Dessin::texteTronque(F_PETITE, x, y + 76, ECRAN_L - MARGE - x, e.lieu, GRIS_FONCE);
     UI::separateur(y + LIGNE_H - 2, x, ECRAN_L - MARGE);
+    if (e.id) UI::zone(boite(0, y, ECRAN_L, LIGNE_H), C_EVENEMENT, (int)e.id);   // créé sur le téléphone : modifiable
   }
 
   void dessinerJour() {
@@ -243,10 +252,11 @@ class AppCalendrier : public App {
     const int nT = Stockage::tachesDuJour(m_jour, g_indices, TACHES_MAX);
     const int n = nE + nT;
     m_pages.regler(n, PAR_PAGE);
-    if (n == 0) {
-      UI::messageVide(LISTE_Y + 90, "Rien de prévu ce jour-là", nullptr);
-      UI::bouton(boite(MARGE + 60, LISTE_Y + 330, ECRAN_L - 2 * MARGE - 120, 76), "Ajouter une tâche", C_AJOUTER);
-    }
+    if (n == 0) UI::messageVide(LISTE_Y + 90, "Rien de prévu ce jour-là", nullptr);
+    // Les deux ajouts, côte à côte sous la liste (le « + » de la barre ajoute toujours une tâche)
+    const int l = (ECRAN_L - 2 * MARGE - 12) / 2;
+    UI::bouton(boite(MARGE, AJOUTS_Y, l, AJOUTS_H), "Ajouter une tâche", C_AJOUTER, 0, STYLE_CONTOUR, F_PETITE);
+    UI::bouton(boite(MARGE + l + 12, AJOUTS_Y, l, AJOUTS_H), "Ajouter un événement", C_AJOUTER_EV, 0, STYLE_CONTOUR, F_PETITE);
     for (int i = 0; i < PAR_PAGE; i++) {
       const int k = m_pages.page * PAR_PAGE + i;
       if (k >= n) break;

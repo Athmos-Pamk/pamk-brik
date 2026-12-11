@@ -221,6 +221,14 @@ branché en USB, et la veille automatique aussi (réglable : Réglages → Veill
 
 ## 7. À tester en premier sur la vraie carte
 
+### Version 0.3 (17/11/2026)
+
+1. **Moins de traces sur l'écran** (option « Image complète auto » sur « auto », le défaut) :
+   image complète à chaque mise en veille dès qu'un écran entier a changé (avant : six), et
+   pendant l'utilisation sur un changement de page toutes les ~4 écrans de changements
+   (avant : 24), comme une liseuse. Si le flash pendant l'utilisation gêne : remonter
+   `USURE_SECOURS` dans `ecran.cpp`.
+
 ### Ajouts du 01/11/2026 (idées reprises de FolloUp, sans son code : il est sous GPL-3.0)
 
 0. **Nouvelle tâche** : « + » demande d'abord le nom, puis la fiche s'ouvre en mode création

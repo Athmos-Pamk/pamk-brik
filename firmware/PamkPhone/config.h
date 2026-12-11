@@ -7,7 +7,7 @@
 #include <Arduino.h>
 
 #define PAMK_NOM      "Pamk Brik"
-#define PAMK_VERSION  "0.2.0"
+#define PAMK_VERSION  "0.3.0"
 
 #ifndef BOARD_HAS_PSRAM
 #error "Active la PSRAM : Outils > PSRAM > OPI PSRAM (voir firmware/README.md)"

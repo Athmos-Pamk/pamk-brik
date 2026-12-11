@@ -82,11 +82,13 @@ static const int INVERSION_CADRE_PX = 6;
 // ajoute à l'usure ses pixels pilotés, multipliés par un poids : sans nettoyage, les traces
 // s'accumulent plus vite. Au-delà de USURE_SEUIL, l'image complète est faite à la prochaine
 // mise en veille (nettoyageConseille(), 29/10/2026) : on ne regarde plus l'écran, son flash ne
-// gêne personne. Pendant l'utilisation, seulement au-delà de USURE_SECOURS (téléphone qui ne
-// se met jamais en veille), sur un changement de page. L'usure repart de zéro après toute
-// image complète.
-static const uint32_t USURE_SEUIL = 6UL * ECRAN_L * ECRAN_H;      // ~3,1 millions : six écrans entiers
-static const uint32_t USURE_SECOURS = 4UL * USURE_SEUIL;
+// gêne personne. Pendant l'utilisation, au-delà de USURE_SECOURS, sur un changement de page
+// (comme une liseuse qui fait une image complète toutes les quelques pages). L'usure repart de
+// zéro après toute image complète.
+// 17/11/2026 : seuils baissés (6 et 24 écrans avant) : des traces restaient visibles sur ses
+// photos. Si le flash pendant l'utilisation gêne, remonter USURE_SECOURS.
+static const uint32_t USURE_SEUIL = 1UL * ECRAN_L * ECRAN_H;      // ~0,5 million : un écran entier
+static const uint32_t USURE_SECOURS = 4UL * ECRAN_L * ECRAN_H;    // quatre écrans entiers
 static const uint32_t USURE_POIDS_PIXELS = 1;  // « pixels » : nettoyés à chaque fois (inversion au
                                                // toucher aussi : aller-retour noir/blanc)
 static const uint32_t USURE_POIDS_DOUX = 2;    // « doux » : jamais nettoyés
